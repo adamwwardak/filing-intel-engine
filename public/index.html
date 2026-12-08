@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Filing Intelligence Engine case study covering GraphRAG architecture, SEC filing provenance and drift calibration.">
+  <title>Filing Intelligence Engine | Engineering Case Study</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="wordmark" href="#top">Filing Intelligence Engine</a>
+    <nav aria-label="Case study">
+      <a href="#architecture">Architecture</a>
+      <a href="#retrieval">Retrieval</a>
+      <a href="#calibration">Calibration</a>
+      <a href="#stack">Tech stack</a>
+      <a href="https://github.com/adamwwardak/filing-intel-engine">GitHub</a>
+    </nav>
+  </header>
+  <main id="top">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <p class="label">Solo engineering project</p>
+        <h1 id="title">A searchable record of SEC disclosures</h1>
+        <p class="lead">I designed and built a GraphRAG engine that connects questions about companies to cited filing passages and tracks changes in how they disclose risk. I created the FinDash Research GitHub organization and developed the engine there.</p>
+      </div>
+      <div class="source-card">
+        <p class="label">Example query</p>
+        <h2>NVIDIA H20 export restrictions</h2>
+        <p>NVIDIA reported a $4.5 billion charge tied to excess H20 inventory and purchase obligations after a U.S. export licensing requirement reduced demand.</p>
+        <details>
+          <summary>Inspect the filing evidence</summary>
+          <p>“we incurred a $4.5 billion charge in the first quarter of fiscal year 2026”</p>
+          <p><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm">NVIDIA fiscal 2026 Form 10-K, Item 1A</a></p>
+        </details>
+      </div>
+    </section>
+    <ul class="tech" aria-label="Core technologies">
+      <li>Python</li><li>Cypher</li><li>Neo4j</li><li>MongoDB</li><li>Qdrant</li><li>Ollama</li><li>DeepSeek</li><li>Docker Compose</li>
+    </ul>
+    <dl class="metrics" aria-label="Project corpus">
+      <div><dt>Companies</dt><dd>50</dd></div>
+      <div><dt>SEC filings</dt><dd>268</dd></div>
+      <div><dt>Processed chunks</dt><dd>7,069</dd></div>
+      <div><dt>Risk mentions</dt><dd>33,155</dd></div>
+      <div><dt>Drift alerts</dt><dd>2,102</dd></div>
+    </dl>
+
+    <section class="section" id="architecture" aria-labelledby="architecture-title">
+      <div class="intro">
+        <p class="label">System architecture</p>
+        <h2 id="architecture-title">From EDGAR to a cited answer</h2>
+        <p>The pipeline keeps the source passage with the extracted risk or entity. The retrieval path carries that provenance through to the citation the reader sees.</p>
+      </div>
+      <figure>
+        <div class="schematic" id="ingestion-diagram">
+          <div class="diagram-top"><p class="label">Ingestion diagram</p><h3>One filing, three extraction paths</h3></div>
+          <div class="flow two">
+            <article><h4>EDGAR filing</h4><p>Issuer, form, accession, period, and section text</p></article>
+            <article><h4>Section-aware chunks</h4><p>Chunk hash, character offsets, and ontology version</p></article>
+          </div>
+          <div class="flow three output">
+            <article><h4>Controlled risks</h4><p>Extract the concept, direction, framing, and evidence.</p><span>Neo4j · Mention and Concept</span></article>
+            <article><h4>Open entities</h4><p>Resolve recurring companies, products, and jurisdictions.</p><span>Neo4j · RawMention and RawEntity</span></article>
+            <article><h4>Semantic drift</h4><p>Embed risk framing with evidence and compare period centroids.</p><span>Qdrant · vectors and Neo4j · drift links</span></article>
+          </div>
+          <p class="diagram-note">MongoDB tracks each chunk and layer so interrupted processing resumes from its checkpoints.</p>
+        </div>
+        <figcaption>The third layer embeds the controlled risk mentions. All three layers retain the source filing and section.</figcaption>
+      </figure>
+      <div class="split notes">
+        <article><h3>Comparable risks and specific entities</h3><p>I used a 53-concept vocabulary to keep risk categories comparable across companies and years. Each mention retains its direction, magnitude, framing, and filing evidence. Open extraction preserves concrete names that the vocabulary cannot anticipate. The corpus contained 20,434 entity mentions and 15,948 links from risk mentions to grounded entities.</p></article>
+        <article><h3>Resumable writes</h3><p>Accession and chunk identifiers tie each extraction to its input. The chunk hash and ontology version let the pipeline identify stale output. A rerun can finish an interrupted layer and refresh affected chunks without repeating the entire corpus.</p></article>
+      </div>
+    </section>
+
+    <section class="section" id="retrieval" aria-labelledby="retrieval-title">
+      <div class="intro">
+        <p class="label">Retrieval and provenance</p>
+        <h2 id="retrieval-title">A bounded path from question to filing</h2>
+        <p>Company-risk queries start with a ticker and its latest filing in the graph. Headline queries take a different path through entity resolution and relevant filing themes. The synthesizer receives a selected evidence set with numbered records.</p>
+      </div>
+      <figure class="square-figure">
+        <a href="assets/filing-graph-full.webp" aria-label="Open the full-size rendering of the complete graph">
+          <img src="assets/filing-graph-full.webp" width="2200" height="2200" alt="Radial rendering of the complete filing graph with filings grouped by sector, risk concepts in the center, and named entities around the edge" loading="lazy">
+        </a>
+        <figcaption>All 57,104 nodes and 125,764 relationships for 268 filings from 50 companies. Filings sit on the middle ring grouped by sector, the 53 risk concepts on the inner ring, and the 3,131 named entities on the outer ring near the filings that mention them. Each risk mention draws a line inward to its concept and each entity mention a line outward to its entity.</figcaption>
+      </figure>
+      <figure>
+        <a href="assets/neo4j-nvda-company.webp" aria-label="Open the full-size NVIDIA Neo4j Browser result">
+          <img src="assets/neo4j-nvda-company.webp" width="2000" height="1267" alt="Neo4j Browser showing NVIDIA's six filings with 894 risk mentions, 45 risk concepts and 162 named entities" loading="lazy">
+        </a>
+        <figcaption>NVIDIA’s six filings in Neo4j Browser, with 1,108 nodes and 2,657 relationships. The 894 risk mentions spread across 45 concepts and involve 162 named entities.</figcaption>
+      </figure>
+      <figure>
+        <a href="assets/neo4j-h20-graph.webp" aria-label="Open the full-size Neo4j Browser result">
+          <img src="assets/neo4j-h20-graph.webp" width="2000" height="1230" alt="Neo4j Browser showing NVIDIA's fiscal 2026 10-K connected to three risk mentions, three risk concepts, five named entities, and two drift edges" loading="lazy">
+        </a>
+        <figcaption>Neo4j Browser result for NVIDIA’s fiscal 2026 10-K, with 14 nodes and 15 relationships. Three mentions tied to the H20 export licensing requirement point to the trade-restriction, demand, and liquidity concepts. The trade-restriction mention involves H20, H200, China, the U.S. government, and the AI Diffusion Interim Final Rule. The two DRIFTED_ON edges mark concepts whose language moved past the drift cutoff since the previous filing.</figcaption>
+      </figure>
+      <figure>
+        <a href="assets/nvidia-subgraph.webp" aria-label="Open the full-size NVIDIA graph illustration">
+          <img src="assets/nvidia-subgraph.webp" width="2012" height="902" alt="NVIDIA’s 10-K links to three risk mentions in the Trade Restrictions concept. Two of those mentions link to China and GPU." loading="lazy">
+        </a>
+        <figcaption>A narrower query on the same filing, laid out as a diagram. Three trade-restriction mentions point to one concept, and two of them link to China and GPU, so a reader can start from a concept or an entity and still reach the passage behind it.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/neo4j-browser.webp" width="1476" height="759" alt="Neo4j Browser query result with eight nodes and nine relationships for the narrower NVIDIA query" loading="lazy">
+        <figcaption>The narrower query in Neo4j Browser, with 8 nodes and 9 relationships.</figcaption>
+      </figure>
+      <figure>
+        <div class="schematic" id="retrieval-diagram">
+          <div class="diagram-top"><p class="label">Retrieval diagram</p><h3>Two query paths into the evidence set</h3></div>
+          <div class="flow two">
+            <article><h4>Company risk profile</h4><p>Resolve NVDA and find its filings. Rank risk concepts by their mentions and select supporting passages.</p></article>
+            <article><h4>Headline exposure</h4><p>Resolve names such as China against graph entities and inspect disclosures on related concepts.</p></article>
+          </div>
+          <div class="flow two output">
+            <article><h4>Sufficient graph evidence</h4><p>Build a bounded set of citation records and pass the numbered passages to synthesis.</p></article>
+            <article><h4>Thin coverage or unsupported intent</h4><p>Send the question to general chat with a visible coverage notice.</p></article>
+          </div>
+        </div>
+        <figcaption>The router checks intent confidence and retrieval confidence before it uses the graph answer path.</figcaption>
+      </figure>
+      <figure>
+        <div class="schematic citation" id="citation-diagram">
+          <div class="diagram-top"><p class="label">Citation anatomy</p><h3>Evidence behind a numbered reference</h3></div>
+          <div class="flow two">
+            <article><h4>Answer excerpt</h4><p>NVIDIA reported a $4.5 billion charge tied to excess H20 inventory and purchase obligations. <strong>[1]</strong></p></article>
+            <article><h4>Filing record</h4><dl><div><dt>Issuer</dt><dd>NVDA</dd></div><div><dt>Period</dt><dd>January 25, 2026</dd></div><div><dt>Section</dt><dd>Item 1A Risk Factors</dd></div><div><dt>Accession</dt><dd>0001045810-26-000021</dd></div></dl><p><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm">Open the SEC filing</a></p></article>
+          </div>
+        </div>
+        <figcaption>The illustration uses the public NVIDIA filing. The answer marker refers to the same filing metadata and passage supplied to synthesis.</figcaption>
+      </figure>
+      <p class="reading">In a recorded live headline query, the engine resolved China and supplied 10 citations while marking the exact rare-earth phrase unresolved. The evidence could support a broader exposure lead while the narrower claim remained unconfirmed.</p>
+    </section>
+
+    <section class="section" id="calibration" aria-labelledby="calibration-title">
+      <div class="intro">
+        <p class="label">Design decision</p>
+        <h2 id="calibration-title">Drift calibration</h2>
+        <p>I tested three embedding inputs on company-risk pairs with known disclosure changes: the short framing, the source passage, and both together. Framing alone separated the periods less than the combined input in every transition, because a short label drops regulatory, actor, and event detail. Evidence alone led on NVIDIA’s export-control transitions, the combined input led on Microsoft’s cybersecurity transitions, and the two were nearly tied on Pfizer. I chose the combined input because it keeps the normalized concept phrase while adding the filing’s own language, which makes it less sensitive to how a snippet is quoted.</p>
+      </div>
+      <figure>
+        <img src="assets/calibration.webp" width="1956" height="613" alt="Centroid distances for three embedding inputs across selected NVIDIA, Microsoft and Pfizer filing transitions" loading="lazy">
+        <figcaption>One transition from each case. Higher centroid distance means the input separated the two periods more.</figcaption>
+      </figure>
+      <details class="data">
+        <summary>Calibration values</summary>
+        <table>
+          <caption>Centroid distances by embedding input</caption>
+          <thead><tr><th scope="col">Compare</th><th scope="col">Framing</th><th scope="col">Evidence</th><th scope="col">Both</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">NVIDIA</th><td>0.1640</td><td>0.3007</td><td>0.2442</td></tr>
+            <tr><th scope="row">Microsoft</th><td>0.3640</td><td>0.4221</td><td>0.4461</td></tr>
+            <tr><th scope="row">Pfizer</th><td>0.1805</td><td>0.2961</td><td>0.3006</td></tr>
+          </tbody>
+        </table>
+      </details>
+      <p class="reading">One unusual passage can move a thinly supported centroid. The detector requires a larger shift when either period has thin coverage and retains both periods and sample language for review.</p>
+    </section>
+
+    <section class="section split" aria-labelledby="validation-title">
+      <div class="intro">
+        <p class="label">Verification</p>
+        <h2 id="validation-title">Project tests and live queries</h2>
+        <p>The pipeline suite passed 41 tests. Two live reference questions, on NVIDIA’s broader filing risks and headline exposure, each returned 10 citations. The same questions checked parity between the standalone CLI and the Django port.</p>
+      </div>
+      <article class="source-card">
+        <h3>Python drift example</h3>
+        <p>The standalone sample reproduces the detector’s coverage rule, with the production cutoffs, where the smaller mention count sets the cutoff. Three tests cover sparse coverage, the higher cutoff, and the exact cutoff boundary.</p>
+        <p><a href="https://github.com/adamwwardak/filing-intel-engine/tree/main/examples">Python example and tests</a></p>
+      </article>
+    </section>
+    <section class="section" id="stack" aria-labelledby="tools-title">
+      <div class="intro"><h2 id="tools-title">Tech stack</h2></div>
+      <dl class="tool-list">
+        <div><dt>Python and Docker Compose</dt><dd>Ingestion, extraction, the pipeline runner, the chatbot CLI, and local services</dd></div>
+        <div><dt>Neo4j and Cypher</dt><dd>Company, filing, mention, concept, and entity relationships and bounded retrieval</dd></div>
+        <div><dt>MongoDB and Qdrant</dt><dd>Extraction checkpoints, ontology versions, alert records, and mention embeddings</dd></div>
+        <div><dt>DeepSeek, Ollama, and Azure OpenAI</dt><dd>Extraction, local embeddings and chat, and hosted FinDash synthesis</dd></div>
+      </dl>
+    </section>
+  </main>
+  <footer>
+    <span>Filing Intelligence Engine</span>
+    <a href="https://github.com/adamwwardak/FinDash-web">FinDash integration case study</a>
+  </footer>
+</body>
+</html>
