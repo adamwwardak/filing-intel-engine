@@ -4,7 +4,7 @@
 
 I built a GraphRAG engine that turns SEC 10-K and 10-Q disclosures into a record of what companies said, which entities they named, and where their language changed between reporting periods. I created the FinDash Research GitHub organization and developed the engine there. After the early FinDash prototype returned inconsistent answers, I rebuilt the path as a standalone service and ported it into Django. It powered the filing-backed chatbot in [FinDash](https://github.com/adamwwardak/FinDash-web).
 
-**Core stack** · Python, Cypher, Neo4j, MongoDB, Qdrant, DeepSeek, Ollama, Docker Compose
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) ![Cypher](https://img.shields.io/badge/Cypher-008CC1?style=flat&logo=neo4j&logoColor=white) ![Neo4j](https://img.shields.io/badge/Neo4j-008CC1?style=flat&logo=neo4j&logoColor=white) ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat&logo=mongodb&logoColor=white) ![Qdrant](https://img.shields.io/badge/Qdrant-DC244C?style=flat&logo=qdrant&logoColor=white) ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE?style=flat&logo=deepseek&logoColor=white) ![Ollama](https://img.shields.io/badge/Ollama-000000?style=flat&logo=ollama&logoColor=white) ![Docker Compose](https://img.shields.io/badge/Docker%20Compose-2496ED?style=flat&logo=docker&logoColor=white)
 
 [System architecture](#system-architecture) · [Tech stack](#tech-stack)
 
